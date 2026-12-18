@@ -1,0 +1,46 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Python environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Generated files
+*.pyc
+.coverage
+htmlcov/
+
+# Local databases (review before publishing)
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated vector indexes (review before publishing)
+chroma_db/
+faiss_index/
+vector_store/

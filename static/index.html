@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSSM | Supplier Intelligence GenAI Copilot</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0c10;
+            --bg-surface: #16181f;
+            --bg-card: #1f222e;
+            --bg-input: #101218;
+            --border-color: #2c3040;
+            --accent-blue: #2997ff;
+            --accent-blue-hover: #147ce5;
+            --accent-green: #30d158;
+            --accent-red: #ff453a;
+            --accent-amber: #ffd60a;
+            --accent-purple: #bf5af2;
+            --text-primary: #f5f5f7;
+            --text-secondary: #98989d;
+            --text-tertiary: #636366;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.55;
+            padding: 20px 24px 40px;
+        }
+
+        .container { max-width: 1420px; margin: 0 auto; }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .badge-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(41, 151, 255, 0.14);
+            color: var(--accent-blue);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border: 1px solid rgba(41, 151, 255, 0.3);
+            margin-bottom: 6px;
+        }
+
+        h1 { font-size: 25px; font-weight: 700; letter-spacing: -0.4px; }
+        .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+        .llm-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 12px;
+        }
+
+        .llm-bar select, .llm-bar input {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .llm-bar select:focus, .llm-bar input:focus { border-color: var(--accent-blue); }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .kpi-value { font-size: 24px; font-weight: 700; margin: 4px 0; }
+        .kpi-sub { font-size: 12px; color: var(--accent-green); }
+        .kpi-sub.neutral { color: var(--text-secondary); }
+        .kpi-sub.warn { color: var(--accent-amber); }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .tab-btn:hover { color: var(--text-primary); border-color: var(--accent-blue); }
+        .tab-btn.active {
+            background: rgba(41, 151, 255, 0.16);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* CHAT LAYOUT */
+        .chat-shell {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        @media (max-width: 980px) {
+            .chat-shell { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .panel h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+
+        .prompt-chip {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 9px 11px;
+            font-size: 12.5px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+
+        .prompt-chip:hover { border-color: var(--accent-blue); transform: translateX(2px); }
+
+        .chat-main {
+            display: flex;
+            flex-direction: column;
+            min-height: 620px;
+            max-height: 78vh;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .msg {
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 13.5px;
+        }
+
+        .msg.user {
+            background: rgba(41, 151, 255, 0.14);
+            border: 1px solid rgba(41, 151, 255, 0.32);
+            align-self: flex-end;
+            max-width: 82%;
+        }
+
+        .msg.assistant {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            width: 100%;
+        }
+
+        .msg-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            background: rgba(48, 209, 88, 0.14);
+            color: var(--accent-green);
+            border: 1px solid rgba(48, 209, 88, 0.3);
+        }
+
+        .pill.blue {
+            background: rgba(41, 151, 255, 0.14);
+            color: var(--accent-blue);
+            border-color: rgba(41, 151, 255, 0.3);
+        }
+
+        .pill.amber {
+            background: rgba(255, 214, 10, 0.14);
+            color: var(--accent-amber);
+            border-color: rgba(255, 214, 10, 0.3);
+        }
+
+        .markdown-body h3 { font-size: 15px; margin: 10px 0 6px; color: var(--accent-blue); }
+        .markdown-body p { margin-bottom: 8px; }
+        .markdown-body ul, .markdown-body ol { margin: 6px 0 10px 18px; }
+        .markdown-body li { margin-bottom: 4px; }
+        .markdown-body code {
+            font-family: var(--font-mono);
+            background: rgba(255, 255, 255, 0.07);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid var(--accent-blue);
+            padding-left: 10px;
+            color: var(--text-secondary);
+            margin: 8px 0;
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+        .markdown-body th, .markdown-body td {
+            border: 1px solid var(--border-color);
+            padding: 6px 8px;
+            text-align: left;
+        }
+        .markdown-body th { background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); }
+
+        .chart-box {
+            margin-top: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            max-height: 290px;
+        }
+
+        details.trace {
+            margin-top: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        details.trace summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        pre.sql-block {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            overflow-x: auto;
+            color: #9cdcfe;
+            margin: 8px 0;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 13.5px;
+            outline: none;
+        }
+
+        .chat-input-row input:focus { border-color: var(--accent-blue); }
+
+        .btn {
+            background: var(--accent-blue);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn:hover { background: var(--accent-blue-hover); }
+        .btn.secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        .btn.secondary:hover { border-color: var(--accent-blue); }
+
+        /* SIMULATOR */
+        .sim-grid {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        @media (max-width: 1020px) { .sim-grid { grid-template-columns: 1fr; } }
+
+        .slider-row {
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .slider-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12.5px;
+            margin-bottom: 4px;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--accent-blue); }
+
+        .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .preset-btn {
+            font-size: 11px;
+            padding: 5px 9px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .preset-btn:hover { border-color: var(--accent-blue); }
+
+        .sim-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .field label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+        .field input {
+            width: 100%;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .data-table th, .data-table td {
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 10px;
+            text-align: left;
+        }
+        .data-table th { color: var(--text-secondary); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+
+        textarea.sql-editor {
+            width: 100%;
+            min-height: 140px;
+            background: var(--bg-input);
+            color: #9cdcfe;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <div class="badge-tag">GenAI Procurement Copilot &bull; RAG + Text-to-SQL + TCO Simulator</div>
+            <h1>Supplier Intelligence GenAI Assistant</h1>
+            <p class="subtitle">Apollo Pro 6.3&quot; LTPO OLED Sub-Assembly &bull; 1,450 Purchase Orders &bull; 6 Tier-1 Suppliers &bull; $537M+ Annual Spend</p>
+        </div>
+        <div class="llm-bar" title="Optional LLM Backend (works offline in Built-in Copilot mode with no key)">
+            <span style="font-size:11.5px;color:var(--text-secondary);font-weight:600;">Engine:</span>
+            <select id="llmProvider">
+                <option value="builtin">Built-in Copilot (Zero-Config)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI-Compatible</option>
+                <option value="ollama">Ollama (Local)</option>
+            </select>
+            <input type="password" id="llmApiKey" placeholder="Optional API Key" style="width:155px;">
+            <input type="text" id="llmModel" placeholder="Model (optional)" style="width:130px;">
+        </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiRibbon">
+        <div class="kpi-card">
+            <div class="kpi-label">Historical POs Indexed</div>
+            <div class="kpi-value" id="kpiPos">--</div>
+            <div class="kpi-sub neutral" id="kpiUnits">Loading SQLite...</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Recommended Mix (Strategy D)</div>
+            <div class="kpi-value" style="color:var(--accent-blue);">$537.04M</div>
+            <div class="kpi-sub">70% Vanguard (TW) / 30% Apex (KR)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Verified Net Savings</div>
+            <div class="kpi-value" style="color:var(--accent-green);">+$23.38M</div>
+            <div class="kpi-sub">vs Incumbent Sole-Source ($560.42M)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Historical OTIF / Quality</div>
+            <div class="kpi-value" id="kpiOtif">--</div>
+            <div class="kpi-sub warn" id="kpiDppm">--</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">RAG Knowledge Chunks</div>
+            <div class="kpi-value" id="kpiRag">--</div>
+            <div class="kpi-sub neutral">Memo + SQL KPIs + Scorecard + Scenarios</div>
+        </div>
+    </section>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="chat">1. AI Copilot Chat</button>
+        <button class="tab-btn" data-tab="simulator">2. What-If Sourcing Simulator</button>
+        <button class="tab-btn" data-tab="sql">3. SQL &amp; Data Explorer</button>
+    </div>
+
+    <!-- TAB 1: CHAT -->
+    <div class="tab-panel active" id="tab-chat">
+        <div class="chat-shell">
+            <aside class="panel">
+                <h3>Executive Sample Questions</h3>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">Why was Kestrel Panel Dynamics rejected despite their $37.90 FOB quote?</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">Compare all 5 sourcing strategies by Landed TCO, DPPM, and Net Savings.</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">Which supplier wasted the most budget on emergency air freight expedites?</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">Show the quarterly Q1-Q4 lead time and OTIF trend for Vanguard and Kestrel.</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">What happens if we shift to 60% Vanguard, 25% Apex, 15% Solaria at 14M demand with a 15% China tariff hike?</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">Which suppliers breach capacity during a 25% launch demand surge (15M units)?</button>
+                <button class="prompt-chip" onclick="askPreset(this.innerText)">What is the Q1-FY2027 implementation roadmap and China+1 strategy?</button>
+            </aside>
+
+            <section class="panel chat-main">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="msg assistant">
+                        <div class="msg-meta">
+                            <span class="pill">Ready</span>
+                            <span>Hybrid Text-to-SQL + RAG + What-If Simulator</span>
+                        </div>
+                        <div class="markdown-body">
+                            <p>Ask any question about the <strong>Supplier Intelligence &amp; Procurement Optimization</strong> dashboard, the <strong>1,450 historical purchase orders</strong> in <code>procurement.db</code>, <strong>TCO cost breakdowns</strong>, <strong>Scenario Stress-Tests</strong>, or run <strong>custom allocation simulations</strong>.</p>
+                            <p>Every answer shows the exact SQL query executed, retrieved knowledge citations, and auto-generated charts.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form class="chat-input-row" id="chatForm">
+                    <input type="text" id="chatInput" placeholder="Ask about supplier TCO, DPPM, OTIF, air expedites, scenarios, or simulate a custom split..." autocomplete="off">
+                    <button type="submit" class="btn" id="sendBtn">Ask Copilot</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <!-- TAB 2: SIMULATOR -->
+    <div class="tab-panel" id="tab-simulator">
+        <div class="sim-grid">
+            <div class="panel">
+                <h3>Allocation Mix &amp; Stress Parameters</h3>
+                <div class="preset-row">
+                    <button class="preset-btn" onclick="applyPreset({ 'SUP-003': 70, 'SUP-001': 30 })">Strategy D (70/30)</button>
+                    <button class="preset-btn" onclick="applyPreset({ 'SUP-003': 65, 'SUP-005': 35 })">Strategy E (China+1)</button>
+                    <button class="preset-btn" onclick="applyPreset({ 'SUP-001': 33, 'SUP-002': 33, 'SUP-003': 34 })">Strategy C (3-Way)</button>
+                    <button class="preset-btn" onclick="applyPreset({ 'SUP-001': 100 })">Strategy B (Apex)</button>
+                    <button class="preset-btn" onclick="applyPreset({ 'SUP-004': 100 })">Strategy A (Kestrel)</button>
+                </div>
+
+                <div id="supplierSliders"></div>
+
+                <div class="sim-controls">
+                    <div class="field">
+                        <label>Annual Demand (Units)</label>
+                        <input type="number" id="simDemand" value="12000000" step="500000">
+                    </div>
+                    <div class="field">
+                        <label>Freight Multiplier (x)</label>
+                        <input type="number" id="simFreight" value="1.0" step="0.1" min="0.5">
+                    </div>
+                    <div class="field">
+                        <label>China Tariff Hike (+%)</label>
+                        <input type="number" id="simTariff" value="0" step="2.5" min="0">
+                    </div>
+                    <div class="field">
+                        <label>Lead Time Delay (+Days)</label>
+                        <input type="number" id="simDelay" value="0" step="1" min="0">
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button class="btn" style="flex:1;" onclick="runSimulation()">Run Simulation</button>
+                    <button class="btn secondary" onclick="critiqueSimulation()">Ask AI to Critique</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Simulated Enterprise Outcome</h3>
+                <div class="kpi-grid" style="margin-top:10px;" id="simSummaryCards"></div>
+                <div class="chart-box" style="max-height:260px;">
+                    <canvas id="simChart"></canvas>
+                </div>
+                <table class="data-table" id="simTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: SQL EXPLORER -->
+    <div class="tab-panel" id="tab-sql">
+        <div class="panel">
+            <h3>Read-Only SQLite Analytics Explorer (<code>procurement.db</code> + GSSM Tables)</h3>
+            <div class="preset-row" style="margin-top:8px;">
+                <button class="preset-btn" onclick="loadSqlPreset('tco')">Lowest Bidder Trap (FOB vs TCO)</button>
+                <button class="preset-btn" onclick="loadSqlPreset('expedite')">Air Expedite Waste</button>
+                <button class="preset-btn" onclick="loadSqlPreset('quarterly')">Quarterly Ramp Trend</button>
+                <button class="preset-btn" onclick="loadSqlPreset('scorecard')">Supplier Scorecard</button>
+                <button class="preset-btn" onclick="loadSqlPreset('scenarios')">Stress-Test Scenarios</button>
+            </div>
+            <textarea class="sql-editor" id="sqlEditor">SELECT
+    s.supplier_name,
+    s.country,
+    COUNT(f.po_number) AS total_pos,
+    ROUND(AVG(f.unit_quoted_price), 2) AS quoted_fob,
+    ROUND(SUM(f.total_po_tco) / SUM(f.delivered_qty), 2) AS landed_tco,
+    ROUND((SUM(f.defect_qty) * 1000000.0) / SUM(f.delivered_qty), 0) AS weighted_dppm,
+    ROUND(100.0 * SUM(CASE WHEN f.on_time_in_full = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS otif_pct
+FROM dim_suppliers s
+JOIN fact_purchase_orders f ON s.supplier_id = f.supplier_id
+GROUP BY s.supplier_id, s.supplier_name, s.country
+ORDER BY landed_tco ASC;</textarea>
+            <button class="btn" onclick="executeManualSql()">Execute Read-Only Query</button>
+            <div id="sqlExplorerResult" style="margin-top:14px;overflow-x:auto;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const SUPPLIERS_META = [
+    { id: "SUP-003", name: "Vanguard Optoelectronics (Taiwan)", defaultPct: 70 },
+    { id: "SUP-001", name: "Apex Display Tech (S. Korea)", defaultPct: 30 },
+    { id: "SUP-002", name: "Lumina MicroOptics (Japan)", defaultPct: 0 },
+    { id: "SUP-005", name: "Solaria Micro-Devices (Vietnam)", defaultPct: 0 },
+    { id: "SUP-006", name: "Zenith Semiconductor (Malaysia)", defaultPct: 0 },
+    { id: "SUP-004", name: "Kestrel Panel Dynamics (China)", defaultPct: 0 },
+];
+
+const SQL_PRESETS = {
+    tco: `SELECT s.supplier_name, s.country,
+    ROUND(AVG(f.unit_quoted_price), 2) AS quoted_fob,
+    ROUND(SUM(f.total_po_tco) / SUM(f.delivered_qty), 2) AS landed_tco,
+    ROUND((SUM(f.total_po_tco) / SUM(f.delivered_qty)) - AVG(f.unit_quoted_price), 2) AS hidden_delta,
+    ROUND(SUM(f.tariff_duty_cost) / SUM(f.delivered_qty), 2) AS tariff_unit,
+    ROUND(SUM(f.total_freight_cost) / SUM(f.delivered_qty), 2) AS freight_unit
+FROM dim_suppliers s
+JOIN fact_purchase_orders f ON s.supplier_id = f.supplier_id
+GROUP BY s.supplier_id, s.supplier_name, s.country
+ORDER BY hidden_delta DESC;`,
+    expedite: `SELECT s.supplier_name,
+    COUNT(CASE WHEN f.freight_mode = 'Air Expedited' THEN 1 END) AS expedited_pos,
+    ROUND(100.0 * SUM(CASE WHEN f.expedited_flag = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS expedited_pct,
+    ROUND(SUM(CASE WHEN f.freight_mode = 'Air Expedited' THEN f.total_freight_cost ELSE 0 END), 2) AS air_freight_spend
+FROM dim_suppliers s
+JOIN fact_purchase_orders f ON s.supplier_id = f.supplier_id
+GROUP BY s.supplier_name
+ORDER BY air_freight_spend DESC;`,
+    quarterly: `SELECT s.supplier_name, f.quarter, COUNT(*) AS pos,
+    ROUND(AVG(f.lead_time_days), 1) AS avg_lead_time,
+    ROUND(100.0 * SUM(CASE WHEN f.on_time_in_full = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS otif_pct,
+    ROUND((SUM(f.defect_qty) * 1000000.0) / SUM(f.delivered_qty), 0) AS weighted_dppm
+FROM fact_purchase_orders f
+JOIN dim_suppliers s ON f.supplier_id = s.supplier_id
+GROUP BY s.supplier_name, f.quarter
+ORDER BY s.supplier_name, f.quarter;`,
+    scorecard: `SELECT * FROM supplier_scorecard ORDER BY rank ASC;`,
+    scenarios: `SELECT scenario_id, scenario_name, supplier_name, scenario_unit_tco, total_spend_millions, capacity_utilization_pct, capacity_breached FROM scenario_simulation_results ORDER BY scenario_id, total_spend_millions ASC;`
+};
+
+let simChartInstance = null;
+let chartCounter = 0;
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+});
+
+async function loadInitialData() {
+    const [ovRes, hRes] = await Promise.all([fetch("/api/overview"), fetch("/api/health")]);
+    const ov = await ovRes.json();
+    const health = await hRes.json();
+
+    const k = ov.kpis || {};
+    document.getElementById("kpiPos").textContent = (k.total_pos || 0).toLocaleString();
+    document.getElementById("kpiUnits").textContent = ((k.total_units_delivered || 0) / 1e6).toFixed(2) + "M units delivered";
+    document.getElementById("kpiOtif").textContent = (k.overall_otif_pct || 0) + "% OTIF";
+    document.getElementById("kpiDppm").textContent = (k.overall_dppm || 0).toLocaleString() + " weighted DPPM";
+    document.getElementById("kpiRag").textContent = health.rag_chunks || 0;
+
+    if (health.active_provider && health.active_provider !== "builtin") {
+        document.getElementById("llmProvider").value = health.active_provider;
+    }
+
+    initSimulatorSliders();
+    runSimulation();
+    executeManualSql();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function askPreset(text) {
+    document.getElementById("chatInput").value = text;
+    submitQuestion(text);
+}
+
+document.getElementById("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("chatInput").value.trim();
+    if (q) submitQuestion(q);
+});
+
+async function submitQuestion(question) {
+    const messages = document.getElementById("chatMessages");
+    const input = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    messages.insertAdjacentHTML("beforeend", `<div class="msg user">${escapeHtml(question)}</div>`);
+    input.value = "";
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Thinking...";
+
+    const loadingId = "loading-" + Date.now();
+    messages.insertAdjacentHTML("beforeend", `<div class="msg assistant" id="${loadingId}"><span style="color:var(--text-secondary)">Analyzing SQLite data, RAG knowledge base, and TCO engine...</span></div>`);
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                question,
+                llm_provider: document.getElementById("llmProvider").value,
+                api_key: document.getElementById("llmApiKey").value,
+                model: document.getElementById("llmModel").value,
+            }),
+        });
+        const data = await res.json();
+        document.getElementById(loadingId)?.remove();
+        renderAssistantMessage(data);
+    } catch (err) {
+        document.getElementById(loadingId)?.remove();
+        messages.insertAdjacentHTML("beforeend", `<div class="msg assistant"><span style="color:var(--accent-red)">Error: ${escapeHtml(String(err))}</span></div>`);
+    } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Ask Copilot";
+        messages.scrollTop = messages.scrollHeight;
+    }
+}
+
+function renderAssistantMessage(data) {
+    const messages = document.getElementById("chatMessages");
+    const chartId = "chart-" + (++chartCounter);
+
+    let traceHtml = "";
+    if (data.sql_query || (data.citations && data.citations.length)) {
+        const citationsList = (data.citations || []).map(c =>
+            `<li><strong>${escapeHtml(c.source)}</strong> (${escapeHtml(c.section)}) &mdash; score ${c.score}</li>`
+        ).join("");
+
+        traceHtml = `
+        <details class="trace">
+            <summary>Execution Trace (SQL + RAG Sources)</summary>
+            ${data.sql_query ? `<div style="margin-top:8px;"><strong>Executed Read-Only SQL (${data.sql_rows?.length || 0} rows):</strong><pre class="sql-block">${escapeHtml(data.sql_query)}</pre></div>` : ""}
+            ${citationsList ? `<div style="margin-top:8px;"><strong>Retrieved Knowledge Chunks:</strong><ul style="margin:4px 0 0 18px;">${citationsList}</ul></div>` : ""}
+        </details>`;
+    }
+
+    const chartHtml = data.chart_spec ? `<div class="chart-box"><canvas id="${chartId}"></canvas></div>` : "";
+    const warnHtml = data.llm_warning ? `<div style="font-size:11.5px;color:var(--accent-amber);margin-bottom:6px;">Notice: ${escapeHtml(data.llm_warning)}</div>` : "";
+
+    const html = `
+    <div class="msg assistant">
+        <div class="msg-meta">
+            <span class="pill blue">${escapeHtml(data.intent || "copilot")}</span>
+            <span class="pill">${escapeHtml(data.mode || "builtin")}</span>
+            <span>${data.latency_ms || 0} ms</span>
+        </div>
+        ${warnHtml}
+        <div class="markdown-body">${marked.parse(data.answer || "")}</div>
+        ${chartHtml}
+        ${traceHtml}
+    </div>`;
+
+    messages.insertAdjacentHTML("beforeend", html);
+
+    if (data.chart_spec) {
+        const ctx = document.getElementById(chartId);
+        new Chart(ctx, {
+            type: data.chart_spec.type || "bar",
+            data: {
+                labels: data.chart_spec.labels,
+                datasets: data.chart_spec.datasets.map(ds => ({
+                    label: ds.label,
+                    data: ds.data,
+                    backgroundColor: ds.color || "#2997ff",
+                    borderRadius: 6,
+                })),
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#f5f5f7" } },
+                    title: { display: true, text: data.chart_spec.title, color: "#98989d" },
+                },
+                scales: {
+                    x: { ticks: { color: "#98989d" }, grid: { color: "rgba(255,255,255,0.05)" } },
+                    y: { ticks: { color: "#98989d" }, grid: { color: "rgba(255,255,255,0.08)" } },
+                },
+            },
+        });
+    }
+}
+
+function initSimulatorSliders() {
+    const root = document.getElementById("supplierSliders");
+    root.innerHTML = SUPPLIERS_META.map(s => `
+        <div class="slider-row">
+            <div class="slider-head">
+                <span>${s.name}</span>
+                <strong id="val-${s.id}">${s.defaultPct}%</strong>
+            </div>
+            <input type="range" min="0" max="100" step="5" value="${s.defaultPct}" id="slider-${s.id}"
+                   oninput="document.getElementById('val-${s.id}').textContent = this.value + '%'">
+        </div>
+    `).join("");
+}
+
+function applyPreset(map) {
+    SUPPLIERS_META.forEach(s => {
+        const val = map[s.id] || 0;
+        document.getElementById("slider-" + s.id).value = val;
+        document.getElementById("val-" + s.id).textContent = val + "%";
+    });
+    runSimulation();
+}
+
+async function runSimulation() {
+    const allocations = {};
+    SUPPLIERS_META.forEach(s => {
+        const v = Number(document.getElementById("slider-" + s.id).value);
+        if (v > 0) allocations[s.id] = v / 100.0;
+    });
+
+    const payload = {
+        allocations,
+        annual_demand_units: Number(document.getElementById("simDemand").value),
+        freight_multiplier: Number(document.getElementById("simFreight").value),
+        china_tariff_hike_pct: Number(document.getElementById("simTariff").value),
+        lead_time_delay_days: Number(document.getElementById("simDelay").value),
+    };
+
+    const res = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    const s = data.summary;
+
+    document.getElementById("simSummaryCards").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Blended Landed TCO</div><div class="kpi-value">$${s.blended_landed_tco.toFixed(2)}</div><div class="kpi-sub neutral">Quoted FOB $${s.blended_quoted_fob.toFixed(2)} (+$${s.hidden_tco_premium.toFixed(2)})</div></div>
+        <div class="kpi-card"><div class="kpi-label">Enterprise Cost</div><div class="kpi-value">$${s.total_enterprise_cost_m.toFixed(2)}M</div><div class="kpi-sub neutral">Includes $${s.tooling_nre_m.toFixed(1)}M NRE</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Savings vs Apex</div><div class="kpi-value" style="color:${s.net_savings_vs_incumbent_m >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">${s.net_savings_vs_incumbent_m >= 0 ? '+' : ''}$${s.net_savings_vs_incumbent_m.toFixed(2)}M</div><div class="kpi-sub neutral">Baseline $${s.incumbent_baseline_m.toFixed(2)}M</div></div>
+        <div class="kpi-card"><div class="kpi-label">Quality &amp; Risk</div><div class="kpi-value">${s.blended_dppm.toLocaleString()} DPPM</div><div class="kpi-sub ${s.capacity_breached ? 'warn' : ''}">Risk ${s.risk_index}/100 &bull; ${s.blended_otd_pct}% OTIF</div></div>
+    `;
+
+    document.getElementById("simTable").innerHTML = `
+        <thead><tr><th>Supplier</th><th>Share</th><th>Units</th><th>Unit TCO</th><th>Spend ($M)</th><th>Utilization</th><th>Status</th></tr></thead>
+        <tbody>${data.suppliers.map(sup => `
+            <tr>
+                <td>${escapeHtml(sup.supplier_name)}</td>
+                <td>${sup.share_pct}%</td>
+                <td>${sup.allocated_units.toLocaleString()}</td>
+                <td>$${sup.unit_tco.toFixed(2)}</td>
+                <td>$${sup.spend_m.toFixed(2)}M</td>
+                <td>${sup.capacity_utilization_pct}%</td>
+                <td style="color:${sup.capacity_status.includes('CRITICAL') ? 'var(--accent-red)' : sup.capacity_status.includes('WARNING') ? 'var(--accent-amber)' : 'var(--accent-green)'};font-weight:600;">${sup.capacity_status}</td>
+            </tr>`).join("")}
+        </tbody>
+    `;
+
+    if (simChartInstance) simChartInstance.destroy();
+    simChartInstance = new Chart(document.getElementById("simChart"), {
+        type: "bar",
+        data: {
+            labels: data.suppliers.map(x => x.supplier_name.split(" ")[0]),
+            datasets: [
+                { label: "Unit Landed TCO ($)", data: data.suppliers.map(x => x.unit_tco), backgroundColor: "#2997ff", borderRadius: 6 },
+                { label: "Capacity Utilization (%)", data: data.suppliers.map(x => x.capacity_utilization_pct), backgroundColor: "#30d158", borderRadius: 6 },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#f5f5f7" } } },
+            scales: {
+                x: { ticks: { color: "#98989d" } },
+                y: { ticks: { color: "#98989d" }, grid: { color: "rgba(255,255,255,0.08)" } },
+            },
+        },
+    });
+}
+
+function critiqueSimulation() {
+    const parts = SUPPLIERS_META
+        .map(s => ({ name: s.name.split(" ")[0], val: Number(document.getElementById("slider-" + s.id).value) }))
+        .filter(x => x.val > 0)
+        .map(x => `${x.val}% ${x.name}`);
+    const demandM = (Number(document.getElementById("simDemand").value) / 1e6).toFixed(1);
+    const tariff = Number(document.getElementById("simTariff").value);
+    const prompt = `Simulate ${parts.join(", ")} at ${demandM}M demand${tariff > 0 ? ` with ${tariff}% China tariff hike` : ""} and evaluate risks.`;
+
+    document.querySelector('[data-tab="chat"]').click();
+    askPreset(prompt);
+}
+
+function loadSqlPreset(key) {
+    document.getElementById("sqlEditor").value = SQL_PRESETS[key];
+    executeManualSql();
+}
+
+async function executeManualSql() {
+    const sql = document.getElementById("sqlEditor").value;
+    const out = document.getElementById("sqlExplorerResult");
+    const res = await fetch("/api/sql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql }),
+    });
+    const data = await res.json();
+    if (data.error) {
+        out.innerHTML = `<div style="color:var(--accent-red);padding:10px;">${escapeHtml(data.error)}</div>`;
+        return;
+    }
+    if (!data.rows || !data.rows.length) {
+        out.innerHTML = `<div style="color:var(--text-secondary);">Query returned 0 rows.</div>`;
+        return;
+    }
+    out.innerHTML = `
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Returned ${data.row_count} rows</div>
+        <table class="data-table">
+            <thead><tr>${data.columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>
+            <tbody>${data.rows.map(r => `<tr>${data.columns.map(c => `<td>${escapeHtml(String(r[c] ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+    `;
+}
+
+loadInitialData();
+</script>
+</body>
+</html>
